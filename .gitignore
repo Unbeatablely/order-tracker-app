@@ -1,0 +1,9 @@
+node_modules/
+.design/
+.design.config
+orchestration-summary.json
+generation-tree.json
+partials/
+pages/
+uploads/
+.DS_Store

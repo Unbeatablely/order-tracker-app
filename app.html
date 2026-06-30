@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="快递追踪">
+    <meta name="theme-color" content="#F2F0EE">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%236B8FA8' width='100' height='100' rx='20'/><text x='50' y='68' text-anchor='middle' font-size='50' fill='white'>📦</text></svg>">
+    <title>快递追踪</title>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --primary: #6B8FA8;
+            --primary-light: #8FAABE;
+            --primary-dark: #4E7289;
+            --background: #F2F0EE;
+            --surface: #FAF9F7;
+            --text-primary: #2D3440;
+            --text-secondary: #5C636E;
+            --text-tertiary: #8A8F98;
+            --text-placeholder: #AEB3BA;
+            --success: #7FA88F;
+            --warning: #BBA474;
+            --error: #A88484;
+            --info: #6B8FA8;
+            --taobao: #C4874A;
+            --jd: #B8665E;
+            --pdd: #B8708E;
+            --border-light: rgba(0, 0, 0, 0.04);
+            --glass-bg: rgba(250, 249, 247, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.35);
+            --soft-shadow: 0 2px 16px rgba(0, 0, 0, 0.04), 0 0 1px rgba(0, 0, 0, 0.06);
+            --divider: inset 0 -0.5px 0 rgba(0, 0, 0, 0.04);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-full: 9999px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'SF Pro Display', 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', 'Helvetica Neue', system-ui, -apple-system, sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            filter: saturate(0.93);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        #app {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            max-width: 430px;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+
+        /* ---- iOS Status Bar ---- */
+        .status-bar {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 430px;
+            height: 44px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            font-size: 15px;
+            font-weight: 600;
+            transition: color 0.3s ease;
+            pointer-events: none;
+        }
+        .status-bar .status-time {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .status-bar .status-icons {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: auto;
+        }
+
+        /* ---- Page System ---- */
+        .page {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+        .page.active {
+            display: flex;
+        }
+        .page::-webkit-scrollbar { display: none; }
+        .page { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* ---- Frosted Glass ---- */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: var(--soft-shadow);
+        }
+
+        /* ---- Bottom Tab Bar ---- */
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 430px;
+            height: calc(56px + env(safe-area-inset-bottom, 0px));
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            background: rgba(250, 249, 247, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 -0.5px 0 rgba(0, 0, 0, 0.06);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-around;
+            z-index: 90;
+        }
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            flex: 1;
+            height: 56px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            transition: color 0.2s ease;
+            position: relative;
+        }
+        .tab-item.active { color: var(--primary); }
+        .tab-item:not(.active) { color: var(--text-placeholder); }
+        .tab-item .tab-label {
+            font-size: 10px;
+            font-weight: 500;
+            line-height: 1;
+        }
+
+        /* ---- Toggle Switch ---- */
+        .toggle {
+            width: 48px;
+            height: 28px;
+            border-radius: var(--radius-full);
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.25s ease;
+            flex-shrink: 0;
+        }
+        .toggle.on { background: var(--primary); }
+        .toggle.off { background: #D4D1CC; }
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--surface);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+            transition: transform 0.25s cubic-bezier(0.3, 0, 0, 1);
+        }
+        .toggle.on::after { transform: translateX(20px); }
+        .toggle.off::after { transform: translateX(0); }
+
+        /* ---- Filter Pill ---- */
+        .filter-pill {
+            flex-shrink: 0;
+            padding: 0 16px;
+            height: 32px;
+            border: none;
+            border-radius: var(--radius-full);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+            white-space: nowrap;
+        }
+        .filter-pill.active {
+            background: var(--primary);
+            color: #FFFFFF;
+        }
+        .filter-pill:not(.active) {
+            background: #EDEBE8;
+            color: var(--text-secondary);
+        }
+
+        /* ---- Order Item ---- */
+        .order-item {
+            transition: transform 0.15s ease;
+            cursor: pointer;
+        }
+        .order-item:active { transform: scale(0.98); }
+
+        /* ---- Scrollable Filter ---- */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* ---- Search Input ---- */
+        .search-input {
+            outline: none;
+            -webkit-appearance: none;
+            background: transparent;
+            border: none;
+            font-size: 14px;
+            color: var(--text-primary);
+            width: 100%;
+        }
+        .search-input::placeholder { color: var(--text-placeholder); }
+
+        /* ---- Detail Action Bar ---- */
+        .detail-action-bar {
+            display: none;
+            position: fixed;
+            bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 430px;
+            padding: 8px 16px 12px;
+            background: rgba(242, 240, 238, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 -0.5px 0 rgba(0, 0, 0, 0.06);
+            z-index: 80;
+        }
+        .detail-action-bar.visible { display: block; }
+
+        /* ---- Platform Badge ---- */
+        .badge-taobao { background: rgba(196,135,74,0.10); color: #C4874A; }
+        .badge-jd { background: rgba(184,102,94,0.10); color: #B8665E; }
+        .badge-pdd { background: rgba(184,112,142,0.10); color: #B8708E; }
+
+        /* ---- Status Pill ---- */
+        .status-shipping { background: rgba(107,143,168,0.10); color: #6B8FA8; }
+        .status-delivered { background: rgba(127,168,143,0.10); color: #7FA88F; }
+        .status-pending { background: rgba(187,164,116,0.10); color: #BBA474; }
+        .status-unpaid { background: rgba(168,132,132,0.10); color: #A88484; }
+        .status-return { background: rgba(168,132,132,0.10); color: #A88484; }
+
+        /* ---- Divider ---- */
+        .divider {
+            box-shadow: var(--divider);
+        }
+
+        /* ---- Section Glass Card ---- */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: var(--soft-shadow);
+            border-radius: var(--radius-lg);
+        }
+        .glass-card-xl {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: var(--soft-shadow);
+            border-radius: 16px;
+        }
+
+        /* ---- Settings Row ---- */
+        .settings-row {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            gap: 12px;
+        }
+        .settings-row + .settings-row {
+            box-shadow: var(--divider);
+        }
+        .settings-row .row-icon {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            color: var(--primary);
+        }
+        .settings-row .row-label {
+            flex: 1;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-primary);
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .settings-row .row-value {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            flex-shrink: 0;
+        }
+        .settings-row .row-arrow {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            color: var(--text-tertiary);
+        }
+
+        /* ---- Timeline ---- */
+        .timeline-line {
+            position: absolute;
+            left: 7px;
+            top: 8px;
+            bottom: 8px;
+            width: 2px;
+            border-radius: 1px;
+            background: linear-gradient(to bottom, var(--primary), var(--border-light));
+        }
+        .timeline-dot-active {
+            position: absolute;
+            left: -24px;
+            top: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2.5px solid var(--primary);
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .timeline-dot-active::after {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+        .timeline-dot-done {
+            position: absolute;
+            left: -22px;
+            top: 4px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--text-tertiary);
+        }
+
+        /* ---- Animations ---- */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in {
+            animation: fadeInUp 0.35s ease forwards;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+
+    <!-- ============ iOS Status Bar ============ -->
+    <div class="status-bar" id="status-bar">
+        <span style="width:54px"></span>
+        <span class="status-time">9:41</span>
+        <span class="status-icons">
+            <svg width="17" height="12" viewBox="0 0 17 12" fill="none"><rect x="0" y="9" width="3" height="3" rx=".5" fill="currentColor"/><rect x="4.5" y="6" width="3" height="6" rx=".5" fill="currentColor"/><rect x="9" y="3" width="3" height="9" rx=".5" fill="currentColor"/><rect x="13.5" y="0" width="3" height="12" rx=".5" fill="currentColor"/></svg>
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 10.5a1.25 1.25 0 100 2.5 1.25 1.25 0 000-2.5z" fill="currentColor"/><path d="M4.93 8.43a4.37 4.37 0 016.14 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M2.1 5.6a8.12 8.12 0 0111.8 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="22" height="12" rx="2.5" stroke="currentColor" stroke-width="1" opacity=".35"/><rect x="2" y="2" width="18" height="9" rx="1.5" fill="currentColor"/><path d="M24 4v5a2 2 0 000-5z" fill="currentColor" opacity=".4"/></svg>
+        </span>
+    </div>
+
+    <!-- ============ PAGE: HOME ============ -->
+    <div id="page-home" class="page active">
+        <div style="padding-bottom: calc(56px + env(safe-area-inset-bottom));">
+            <!-- Header with gradient -->
+            <section style="background: linear-gradient(160deg, #8FAABE 0%, #6B8FA8 60%, #4E7289 100%); position: relative; overflow: hidden;">
+                <div style="position:absolute;inset:0;opacity:0.2;background:radial-gradient(ellipse at 30% 20%, rgba(199,225,250,0.5) 0%, transparent 60%)"></div>
+                <div style="position:relative; padding: 44px 16px 24px;">
+                    <div style="display:flex; align-items:flex-end; justify-content:space-between;">
+                        <div>
+                            <h1 id="greeting-text" style="font-size:28px; font-weight:600; color:#fff; line-height:1.18; letter-spacing:-0.02em; text-wrap:balance; word-break:keep-all;">下午好</h1>
+                            <p style="margin-top:4px; font-size:15px; color:rgba(255,255,255,0.75);">138****6789</p>
+                        </div>
+                        <button style="display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:12px; background:rgba(255,255,255,0.15); border:none; cursor:pointer; color:#fff;" aria-label="通知">
+                            <i data-lucide="bell" style="width:18px; height:18px;"></i>
+                        </button>
+                    </div>
+                    <!-- Search bar -->
+                    <button id="home-search-btn" style="margin-top:16px; width:100%; display:flex; align-items:center; gap:10px; padding:11px 16px; border-radius:12px; border:none; cursor:pointer; background:rgba(255,255,255,0.22); color:rgba(255,255,255,0.65); font-size:14px; font-family:inherit; transition:opacity 0.15s;">
+                        <i data-lucide="search" style="width:18px; height:18px; flex-shrink:0;"></i>
+                        <span>输入手机号查询所有订单</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Stats card -->
+            <section style="padding: 0 16px; margin-top: -12px; position: relative; z-index: 10;">
+                <div class="glass-card" style="padding: 16px; display:flex; align-items:center; justify-content:space-around;">
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+                        <div style="display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:rgba(107,143,168,0.08);">
+                            <i data-lucide="package" style="width:20px; height:20px; color:var(--primary);"></i>
+                        </div>
+                        <span style="font-size:22px; font-weight:600; color:var(--primary);">5</span>
+                        <span style="font-size:12px; color:var(--text-secondary);">待收货</span>
+                    </div>
+                    <div style="width:1px; height:48px; background:var(--border-light);"></div>
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+                        <div style="display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:rgba(107,143,168,0.08);">
+                            <i data-lucide="truck" style="width:20px; height:20px; color:var(--primary);"></i>
+                        </div>
+                        <span style="font-size:22px; font-weight:600; color:var(--primary);">3</span>
+                        <span style="font-size:12px; color:var(--text-secondary);">运输中</span>
+                    </div>
+                    <div style="width:1px; height:48px; background:var(--border-light);"></div>
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+                        <div style="display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:rgba(127,168,143,0.10);">
+                            <i data-lucide="check-circle-2" style="width:20px; height:20px; color:var(--success);"></i>
+                        </div>
+                        <span style="font-size:22px; font-weight:600; color:var(--success);">28</span>
+                        <span style="font-size:12px; color:var(--text-secondary);">已签收</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Quick actions -->
+            <section style="padding: 16px 16px 0;">
+                <div style="display:flex; gap:12px;">
+                    <button style="flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px 0; border-radius:12px; border:none; cursor:pointer; background:var(--surface); font-family:inherit;">
+                        <div style="display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:rgba(107,143,168,0.08);">
+                            <i data-lucide="scan-line" style="width:20px; height:20px; color:var(--primary);"></i>
+                        </div>
+                        <span style="font-size:12px; color:var(--text-secondary);">扫码查件</span>
+                    </button>
+                    <button style="flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px 0; border-radius:12px; border:none; cursor:pointer; background:var(--surface); font-family:inherit;">
+                        <div style="display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:rgba(107,143,168,0.08);">
+                            <i data-lucide="smartphone" style="width:20px; height:20px; color:var(--primary);"></i>
+                        </div>
+                        <span style="font-size:12px; color:var(--text-secondary);">添加手机号</span>
+                    </button>
+                    <button style="flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px 0; border-radius:12px; border:none; cursor:pointer; background:var(--surface); font-family:inherit;">
+                        <div style="display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:rgba(107,143,168,0.08);">
+                            <i data-lucide="bell-ring" style="width:20px; height:20px; color:var(--primary);"></i>
+                        </div>
+                        <span style="font-size:12px; color:var(--text-secondary);">通知设置</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Recent orders -->
+            <section style="padding: 24px 16px 0;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+                    <h2 style="font-size:18px; font-weight:600; color:var(--text-primary);">最近订单</h2>
+                    <button id="home-view-all-btn" style="font-size:14px; color:var(--primary); border:none; background:none; cursor:pointer; font-family:inherit;">查看全部</button>
+                </div>
+                <div id="home-order-list" class="glass-card" style="overflow:hidden;"></div>
+            </section>
+
+            <div style="height:16px;"></div>
+        </div>
+    </div>
+
+    <!-- ============ PAGE: ORDERS ============ -->
+    <div id="page-orders" class="page">
+        <div style="padding-bottom: calc(56px + env(safe-area-inset-bottom));">
+            <!-- Sticky header -->
+            <header style="position:sticky; top:0; z-index:30; padding:44px 16px 12px; background:rgba(242,240,238,0.80); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);">
+                <div style="text-align:center;">
+                    <h1 style="font-size:22px; font-weight:600; color:var(--text-primary); letter-spacing:-0.02em;">我的订单</h1>
+                    <p style="font-size:12px; margin-top:2px; color:var(--text-tertiary);">138****6789</p>
+                </div>
+            </header>
+
+            <!-- Filter bar -->
+            <div style="padding:0 16px 12px; display:flex; gap:8px; overflow-x:auto;" class="no-scrollbar">
+                <button class="filter-pill active" data-filter="all">全部</button>
+                <button class="filter-pill" data-filter="unpaid">待付款</button>
+                <button class="filter-pill" data-filter="pending">待发货</button>
+                <button class="filter-pill" data-filter="shipping">运输中</button>
+                <button class="filter-pill" data-filter="delivered">已签收</button>
+                <button class="filter-pill" data-filter="return">退换货</button>
+            </div>
+
+            <!-- Search -->
+            <div style="padding:0 16px 12px; display:flex; align-items:center; gap:8px;">
+                <div style="flex:1; display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:12px; background:var(--surface);">
+                    <i data-lucide="search" style="width:16px; height:16px; flex-shrink:0; color:var(--text-tertiary);"></i>
+                    <input id="order-search-input" type="text" class="search-input" placeholder="搜索订单商品名称">
+                </div>
+                <button style="display:flex; align-items:center; justify-content:center; width:40px; height:40px; flex-shrink:0; border-radius:12px; border:none; cursor:pointer; background:var(--surface); color:var(--text-secondary);">
+                    <i data-lucide="sliders-horizontal" style="width:16px; height:16px;"></i>
+                </button>
+            </div>
+
+            <!-- Order list -->
+            <div id="order-list-container" style="padding:0 16px; display:flex; flex-direction:column; gap:12px;"></div>
+
+            <!-- Empty state -->
+            <div id="order-empty-state" style="display:none; padding:64px 16px; text-align:center;">
+                <i data-lucide="inbox" style="width:48px; height:48px; margin:0 auto 12px; color:var(--text-placeholder);"></i>
+                <p style="font-size:14px; color:var(--text-tertiary);">暂无相关订单</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ PAGE: DETAIL ============ -->
+    <div id="page-detail" class="page">
+        <div style="padding-bottom: calc(120px + env(safe-area-inset-bottom));">
+            <!-- Sticky header -->
+            <header style="position:sticky; top:0; z-index:30; display:flex; align-items:center; height:44px; padding:0 16px; background:rgba(242,240,238,0.85); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:var(--divider);">
+                <button id="detail-back-btn" style="display:flex; align-items:center; justify-content:center; width:36px; height:36px; margin-left:-4px; border-radius:12px; border:none; cursor:pointer; background:none; color:var(--primary);" aria-label="返回">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <h1 style="flex:1; text-align:center; font-size:17px; font-weight:600; color:var(--text-primary); letter-spacing:-0.02em;">订单详情</h1>
+                <div style="width:36px;"></div>
+            </header>
+
+            <!-- Detail content -->
+            <div id="detail-content" style="padding:12px 16px 16px; display:flex; flex-direction:column; gap:12px;"></div>
+        </div>
+    </div>
+
+    <!-- ============ PAGE: PROFILE ============ -->
+    <div id="page-profile" class="page">
+        <div style="padding-bottom: calc(56px + env(safe-area-inset-bottom));">
+            <!-- Profile header -->
+            <section style="position:relative; overflow:hidden; padding: 44px 16px 32px;">
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(107,143,168,0.08) 0%, rgba(107,143,168,0.04) 100%);"></div>
+                <div style="position:relative; display:flex; flex-direction:column; align-items:center;">
+                    <div style="width:72px; height:72px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--primary); box-shadow:0 2px 12px rgba(107,143,168,0.20); margin-bottom:12px;">
+                        <span style="font-size:28px; font-weight:600; color:var(--surface);">王</span>
+                    </div>
+                    <h1 style="font-size:18px; font-weight:600; color:var(--text-primary); margin-bottom:4px;">王小明</h1>
+                    <p style="font-size:13px; color:var(--text-tertiary); margin-bottom:20px;">已绑定 2 个手机号</p>
+                    <!-- Stats -->
+                    <div class="glass-card-xl" style="width:100%; padding:12px 16px; display:flex; align-items:center; justify-content:space-around;">
+                        <div style="display:flex; flex-direction:column; align-items:center; flex:1;">
+                            <span style="font-size:20px; font-weight:600; color:var(--text-primary);">36</span>
+                            <span style="font-size:11px; margin-top:2px; color:var(--text-tertiary);">累计订单</span>
+                        </div>
+                        <div style="width:1px; height:32px; margin:0 12px; background:var(--border-light);"></div>
+                        <div style="display:flex; flex-direction:column; align-items:center; flex:1;">
+                            <span style="font-size:20px; font-weight:600; color:var(--success);">28</span>
+                            <span style="font-size:11px; margin-top:2px; color:var(--text-tertiary);">已签收</span>
+                        </div>
+                        <div style="width:1px; height:32px; margin:0 12px; background:var(--border-light);"></div>
+                        <div style="display:flex; flex-direction:column; align-items:center; flex:1;">
+                            <span style="font-size:20px; font-weight:600; color:var(--primary);">8</span>
+                            <span style="font-size:11px; margin-top:2px; color:var(--text-tertiary);">追踪中</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bound phone numbers -->
+            <section style="padding:0 16px 16px;">
+                <h2 style="font-size:13px; font-weight:500; padding:0 4px; margin-bottom:8px; color:var(--text-tertiary);">绑定手机号</h2>
+                <div class="glass-card-xl" style="overflow:hidden;">
+                    <div class="settings-row">
+                        <i data-lucide="smartphone" class="row-icon"></i>
+                        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:0;">
+                            <span style="font-size:15px; font-weight:500; color:var(--text-primary);">138****6789</span>
+                            <span style="display:inline-flex; align-items:center; justify-content:center; padding:1px 6px; border-radius:4px; font-size:11px; font-weight:500; background:rgba(107,143,168,0.08); color:var(--primary);">主</span>
+                        </div>
+                        <i data-lucide="chevron-right" class="row-arrow"></i>
+                    </div>
+                    <div class="settings-row">
+                        <i data-lucide="smartphone" class="row-icon"></i>
+                        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:0;">
+                            <span style="font-size:15px; font-weight:500; color:var(--text-primary);">159****4321</span>
+                            <span style="display:inline-flex; align-items:center; justify-content:center; padding:1px 6px; border-radius:4px; font-size:11px; font-weight:500; background:#E4E1DC; color:var(--text-tertiary);">副</span>
+                        </div>
+                        <i data-lucide="chevron-right" class="row-arrow"></i>
+                    </div>
+                    <div style="display:flex; align-items:center; justify-content:center; padding:12px 16px;">
+                        <button style="display:flex; align-items:center; gap:6px; font-size:14px; font-weight:500; color:var(--primary); border:none; background:none; cursor:pointer; font-family:inherit;">
+                            <i data-lucide="plus" style="width:16px; height:16px;"></i>
+                            <span>添加手机号</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings -->
+            <section style="padding:0 16px 16px;">
+                <h2 style="font-size:13px; font-weight:500; padding:0 4px; margin-bottom:8px; color:var(--text-tertiary);">设置</h2>
+                <div class="glass-card-xl" style="overflow:hidden;">
+                    <div class="settings-row">
+                        <i data-lucide="bell" class="row-icon"></i>
+                        <span class="row-label">通知设置</span>
+                        <div class="toggle on" data-toggle="notification"></div>
+                    </div>
+                    <div class="settings-row">
+                        <i data-lucide="shield" class="row-icon"></i>
+                        <span class="row-label">隐私设置</span>
+                        <i data-lucide="chevron-right" class="row-arrow"></i>
+                    </div>
+                    <div class="settings-row">
+                        <i data-lucide="trash-2" class="row-icon"></i>
+                        <span class="row-label">清除缓存</span>
+                        <span class="row-value">23.5 MB</span>
+                        <i data-lucide="chevron-right" class="row-arrow"></i>
+                    </div>
+                    <div class="settings-row">
+                        <i data-lucide="moon" class="row-icon"></i>
+                        <span class="row-label">深色模式</span>
+                        <div class="toggle off" data-toggle="darkmode"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- About -->
+            <section style="padding:0 16px 16px;">
+                <h2 style="font-size:13px; font-weight:500; padding:0 4px; margin-bottom:8px; color:var(--text-tertiary);">关于</h2>
+                <div class="glass-card-xl" style="overflow:hidden;">
+                    <div class="settings-row">
+                        <i data-lucide="info" class="row-icon"></i>
+                        <span class="row-label">版本号</span>
+                        <span class="row-value">v1.0.0</span>
+                    </div>
+                    <div class="settings-row">
+                        <i data-lucide="file-text" class="row-icon"></i>
+                        <span class="row-label">用户协议</span>
+                        <i data-lucide="chevron-right" class="row-arrow"></i>
+                    </div>
+                    <div class="settings-row">
+                        <i data-lucide="lock" class="row-icon"></i>
+                        <span class="row-label">隐私政策</span>
+                        <i data-lucide="chevron-right" class="row-arrow"></i>
+                    </div>
+                    <div class="settings-row">
+                        <i data-lucide="star" class="row-icon"></i>
+                        <span class="row-label">给我们评分</span>
+                        <i data-lucide="chevron-right" class="row-arrow"></i>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Logout -->
+            <section style="padding:0 16px 32px;">
+                <button style="width:100%; display:flex; align-items:center; justify-content:center; padding:14px; border-radius:16px; border:none; cursor:pointer; font-size:15px; font-weight:500; color:var(--error); font-family:inherit; background:var(--glass-bg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:var(--soft-shadow);">退出登录</button>
+            </section>
+        </div>
+    </div>
+
+    <!-- ============ Detail Action Bar ============ -->
+    <div id="detail-action-bar" class="detail-action-bar">
+        <div style="display:flex; align-items:center; gap:12px; width:100%; max-width:375px; margin:0 auto;">
+            <button style="flex:1; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; border:none; cursor:pointer; background:rgba(107,143,168,0.08); color:var(--primary); font-size:14px; font-weight:500; font-family:inherit;">联系卖家</button>
+            <button style="flex:1; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; border:none; cursor:pointer; background:var(--primary); color:#fff; font-size:14px; font-weight:600; font-family:inherit;">确认收货</button>
+        </div>
+    </div>
+
+    <!-- ============ Bottom Tab Bar ============ -->
+    <nav id="tab-bar" class="tab-bar" role="tablist" aria-label="主导航">
+        <button class="tab-item active" data-nav="home" role="tab" aria-selected="true" aria-label="首页">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3 12l9-8.5L21 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10.5V20a1 1 0 001 1h3.5v-5h5v5H18a1 1 0 001-1v-9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="tab-label">首页</span>
+        </button>
+        <button class="tab-item" data-nav="orders" role="tab" aria-selected="false" aria-label="订单">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.6"/><path d="M8 13h3m-3 3h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="tab-label">订单</span>
+        </button>
+        <button class="tab-item" data-nav="track" role="tab" aria-selected="false" aria-label="追踪">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="1.6"/></svg>
+            <span class="tab-label">追踪</span>
+        </button>
+        <button class="tab-item" data-nav="profile" role="tab" aria-selected="false" aria-label="我的">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.6"/><path d="M4 20.5c0-3.87 3.58-7 8-7s8 3.13 8 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="tab-label">我的</span>
+        </button>
+    </nav>
+
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // ========== Order Data ==========
+    var orders = [
+        {
+            id: 1,
+            product: 'Apple AirPods Pro 2',
+            platform: '淘宝',
+            platformKey: 'taobao',
+            status: '运输中',
+            statusKey: 'shipping',
+            tracking: '上海 → 北京 · 预计明天到达',
+            date: '06-28',
+            price: '¥1,799.00',
+            orderNo: '2024062800123456',
+            carrier: '顺丰速运 SF1234567890',
+            from: '上海市浦东新区',
+            to: '北京市朝阳区',
+            receiver: '王** 138****6789',
+            icon: 'headphones',
+            timeline: [
+                { date: '06-30 09:15', text: '派送中 — 快递员张师傅正在派送', active: true },
+                { date: '06-29 18:30', text: '到达北京分拨中心', active: false },
+                { date: '06-29 06:00', text: '从上海发出', active: false },
+                { date: '06-28 20:15', text: '上海浦东集包', active: false },
+                { date: '06-28 16:00', text: '商家已发货', active: false }
+            ]
+        },
+        {
+            id: 2,
+            product: '索尼 WH-1000XM5',
+            platform: '京东',
+            platformKey: 'jd',
+            status: '已签收',
+            statusKey: 'delivered',
+            tracking: '前台签收',
+            date: '06-25',
+            price: '¥2,299.00',
+            orderNo: '2024062500345678',
+            carrier: '京东物流 JD0012345678',
+            from: '北京市亦庄',
+            to: '北京市朝阳区',
+            receiver: '王** 138****6789',
+            icon: 'headphones',
+            timeline: [
+                { date: '06-25 10:30', text: '已签收 — 前台签收', active: true },
+                { date: '06-25 08:00', text: '派送中', active: false },
+                { date: '06-24 22:00', text: '到达北京分拨中心', active: false },
+                { date: '06-24 14:00', text: '从亦庄仓库发出', active: false },
+                { date: '06-24 10:00', text: '已打包出库', active: false }
+            ]
+        },
+        {
+            id: 3,
+            product: '小米充电宝 20000mAh',
+            platform: '拼多多',
+            platformKey: 'pdd',
+            status: '待发货',
+            statusKey: 'pending',
+            tracking: '商家处理中',
+            date: '06-27',
+            price: '¥129.00',
+            orderNo: '2024062700567890',
+            carrier: '中通快递',
+            from: '深圳市南山区',
+            to: '北京市朝阳区',
+            receiver: '王** 138****6789',
+            icon: 'battery-charging',
+            timeline: [
+                { date: '06-27 15:00', text: '商家已接单，准备发货', active: true },
+                { date: '06-27 14:00', text: '订单已支付', active: false }
+            ]
+        },
+        {
+            id: 4,
+            product: '优衣库 UT 短袖T恤',
+            platform: '淘宝',
+            platformKey: 'taobao',
+            status: '运输中',
+            statusKey: 'shipping',
+            tracking: '杭州 → 北京 · 派送中',
+            date: '06-26',
+            price: '¥99.00',
+            orderNo: '2024062600789012',
+            carrier: '圆通速运 YT9876543210',
+            from: '杭州市余杭区',
+            to: '北京市朝阳区',
+            receiver: '王** 138****6789',
+            icon: 'shirt',
+            timeline: [
+                { date: '06-28 08:00', text: '派送中 — 快递员配送中', active: true },
+                { date: '06-27 20:00', text: '到达北京转运中心', active: false },
+                { date: '06-27 06:00', text: '从杭州发出', active: false },
+                { date: '06-26 18:00', text: '商家已发货', active: false }
+            ]
+        },
+        {
+            id: 5,
+            product: '《设计心理学》',
+            platform: '京东',
+            platformKey: 'jd',
+            status: '已签收',
+            statusKey: 'delivered',
+            tracking: '快递柜签收',
+            date: '06-22',
+            price: '¥45.00',
+            orderNo: '2024062200901234',
+            carrier: '京东物流 JD0023456789',
+            from: '北京市通州',
+            to: '北京市朝阳区',
+            receiver: '王** 138****6789',
+            icon: 'book-open',
+            timeline: [
+                { date: '06-22 16:00', text: '已签收 — 丰巢快递柜', active: true },
+                { date: '06-22 12:00', text: '派送中', active: false },
+                { date: '06-22 08:00', text: '到达配送站', active: false },
+                { date: '06-21 22:00', text: '从通州仓库发出', active: false }
+            ]
+        }
+    ];
+
+    // ========== Platform & Status Color Maps ==========
+    var platformColors = {
+        taobao: { color: '#C4874A', bg: 'rgba(196,135,74,0.10)' },
+        jd:     { color: '#B8665E', bg: 'rgba(184,102,94,0.10)' },
+        pdd:    { color: '#B8708E', bg: 'rgba(184,112,142,0.10)' }
+    };
+
+    var statusColors = {
+        shipping: { color: 'var(--info)',      bg: 'rgba(107,143,168,0.10)' },
+        delivered: { color: 'var(--success)',   bg: 'rgba(127,168,143,0.10)' },
+        pending:  { color: 'var(--warning)',    bg: 'rgba(187,164,116,0.10)' },
+        unpaid:   { color: 'var(--error)',      bg: 'rgba(168,132,132,0.10)' },
+        return:   { color: 'var(--error)',      bg: 'rgba(168,132,132,0.10)' }
+    };
+
+    // ========== State ==========
+    var currentPage = 'home';
+    var currentFilter = 'all';
+    var searchQuery = '';
+
+    // ========== DOM References ==========
+    var statusBarEl = document.getElementById('status-bar');
+    var tabBarEl = document.getElementById('tab-bar');
+    var actionBarEl = document.getElementById('detail-action-bar');
+    var pages = {
+        home:    document.getElementById('page-home'),
+        orders:  document.getElementById('page-orders'),
+        detail:  document.getElementById('page-detail'),
+        profile: document.getElementById('page-profile')
+    };
+
+    // ========== Greeting ==========
+    var hour = new Date().getHours();
+    var greeting = hour >= 12 && hour < 18 ? '下午好' : (hour >= 18 || hour < 6) ? '晚上好' : '早上好';
+    document.getElementById('greeting-text').textContent = greeting;
+
+    // ========== Update Status Bar Color ==========
+    function updateStatusBarColor(pageId) {
+        statusBarEl.style.color = pageId === 'home' ? '#FFFFFF' : 'var(--text-primary)';
+    }
+    updateStatusBarColor('home');
+
+    // ========== Router ==========
+    function navigateTo(pageId, orderId) {
+        // Hide all pages
+        Object.keys(pages).forEach(function (key) {
+            pages[key].classList.remove('active');
+        });
+
+        // Show target page
+        pages[pageId].classList.add('active');
+        currentPage = pageId;
+
+        // Update tab bar active state
+        var tabMap = { home: 'home', orders: 'orders', detail: 'orders', profile: 'profile' };
+        var activeTab = tabMap[pageId] || 'home';
+        document.querySelectorAll('.tab-item').forEach(function (btn) {
+            var nav = btn.getAttribute('data-nav');
+            if (nav === activeTab) {
+                btn.classList.add('active');
+                btn.setAttribute('aria-selected', 'true');
+            } else {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-selected', 'false');
+            }
+        });
+
+        // Show/hide tab bar and action bar
+        if (pageId === 'detail') {
+            tabBarEl.style.display = 'none';
+            actionBarEl.classList.add('visible');
+        } else {
+            tabBarEl.style.display = '';
+            actionBarEl.classList.remove('visible');
+        }
+
+        // Update status bar color
+        updateStatusBarColor(pageId);
+
+        // Scroll to top
+        pages[pageId].scrollTop = 0;
+
+        // If navigating to detail, populate with order data
+        if (pageId === 'detail' && orderId) {
+            showOrderDetail(orderId);
+        }
+
+        // Re-render orders list when navigating to orders page
+        if (pageId === 'orders') {
+            renderOrderList();
+        }
+    }
+
+    // ========== Tab Navigation ==========
+    document.querySelectorAll('.tab-item').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var nav = this.getAttribute('data-nav');
+            // "追踪" tab navigates to same page as "订单"
+            if (nav === 'track') {
+                navigateTo('orders');
+            } else {
+                navigateTo(nav);
+            }
+        });
+    });
+
+    // ========== Home Page Buttons ==========
+    document.getElementById('home-search-btn').addEventListener('click', function () {
+        navigateTo('orders');
+    });
+    document.getElementById('home-view-all-btn').addEventListener('click', function () {
+        navigateTo('orders');
+    });
+
+    // ========== Detail Back Button ==========
+    document.getElementById('detail-back-btn').addEventListener('click', function () {
+        navigateTo('orders');
+    });
+
+    // ========== Filter Buttons ==========
+    function updateFilterButtons() {
+        document.querySelectorAll('.filter-pill').forEach(function (btn) {
+            var f = btn.getAttribute('data-filter');
+            if (f === currentFilter) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+    updateFilterButtons();
+
+    document.querySelectorAll('.filter-pill').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            currentFilter = this.getAttribute('data-filter');
+            updateFilterButtons();
+            renderOrderList();
+        });
+    });
+
+    // ========== Search Input ==========
+    document.getElementById('order-search-input').addEventListener('input', function () {
+        searchQuery = this.value.trim().toLowerCase();
+        renderOrderList();
+    });
+
+    // ========== Toggle Switches ==========
+    document.querySelectorAll('.toggle').forEach(function (toggle) {
+        toggle.addEventListener('click', function () {
+            if (this.classList.contains('on')) {
+                this.classList.remove('on');
+                this.classList.add('off');
+            } else {
+                this.classList.remove('off');
+                this.classList.add('on');
+            }
+        });
+    });
+
+    // ========== Get Filtered Orders ==========
+    function getFilteredOrders() {
+        return orders.filter(function (order) {
+            // Filter by status
+            if (currentFilter !== 'all' && order.statusKey !== currentFilter) {
+                return false;
+            }
+            // Filter by search query
+            if (searchQuery && order.product.toLowerCase().indexOf(searchQuery) === -1) {
+                return false;
+            }
+            return true;
+        });
+    }
+
+    // ========== Render Order List (Orders Page) ==========
+    function renderOrderList() {
+        var container = document.getElementById('order-list-container');
+        var emptyState = document.getElementById('order-empty-state');
+        var filtered = getFilteredOrders();
+
+        if (filtered.length === 0) {
+            container.innerHTML = '';
+            emptyState.style.display = 'block';
+            lucide.createIcons();
+            return;
+        }
+
+        emptyState.style.display = 'none';
+
+        container.innerHTML = filtered.map(function (order) {
+            var pc = platformColors[order.platformKey];
+            var sc = statusColors[order.statusKey] || statusColors.pending;
+
+            return '<div class="order-item" data-order-id="' + order.id + '">' +
+                '<div class="glass-card" style="padding:12px; display:flex; align-items:center; gap:12px;">' +
+                    '<!-- Product icon -->' +
+                    '<div style="flex-shrink:0; width:48px; height:48px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:' + pc.bg + ';">' +
+                        '<i data-lucide="' + order.icon + '" style="width:22px; height:22px; color:' + pc.color + ';"></i>' +
+                    '</div>' +
+                    '<!-- Info -->' +
+                    '<div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">' +
+                        '<div style="display:flex; align-items:center; gap:6px;">' +
+                            '<span style="display:inline-flex; align-items:center; padding:2px 8px; font-size:11px; font-weight:500; white-space:nowrap; border-radius:' + 'var(--radius-sm)' + '; background:' + pc.bg + '; color:' + pc.color + ';">' + order.platform + '</span>' +
+                            '<span style="font-size:14px; font-weight:500; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + order.product + '</span>' +
+                        '</div>' +
+                        '<p style="font-size:12px; color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + order.tracking + '</p>' +
+                    '</div>' +
+                    '<!-- Status & date -->' +
+                    '<div style="flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end; gap:6px;">' +
+                        '<span style="display:inline-flex; align-items:center; padding:3px 10px; font-size:11px; font-weight:500; white-space:nowrap; border-radius:' + 'var(--radius-sm)' + '; background:' + sc.bg + '; color:' + sc.color + ';">' + order.status + '</span>' +
+                        '<span style="font-size:11px; white-space:nowrap; color:var(--text-tertiary);">' + order.date + '</span>' +
+                    '</div>' +
+                    '<!-- Chevron -->' +
+                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink:0; color:var(--text-placeholder);"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        // Re-initialize Lucide icons
+        lucide.createIcons();
+
+        // Attach click handlers to order items
+        container.querySelectorAll('.order-item').forEach(function (item) {
+            item.addEventListener('click', function () {
+                var id = parseInt(this.getAttribute('data-order-id'), 10);
+                navigateTo('detail', id);
+            });
+        });
+    }
+
+    // ========== Render Home Order List ==========
+    function renderHomeOrderList() {
+        var container = document.getElementById('home-order-list');
+        var recent = orders.slice(0, 3);
+
+        container.innerHTML = recent.map(function (order, i) {
+            var sc = statusColors[order.statusKey] || statusColors.pending;
+            var dividerStyle = i < recent.length - 1 ? 'box-shadow:var(--divider);' : '';
+            var dot = order.statusKey === 'shipping'
+                ? '<span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:' + sc.color + ';"></span>'
+                : '';
+
+            return '<div class="order-item" data-order-id="' + order.id + '" style="display:flex; align-items:center; gap:12px; padding:14px 16px; cursor:pointer; ' + dividerStyle + '">' +
+                '<div style="flex-shrink:0; width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:' + sc.bg + ';">' +
+                    '<i data-lucide="' + order.icon + '" style="width:18px; height:18px; color:' + sc.color + ';"></i>' +
+                '</div>' +
+                '<div style="flex:1; min-width:0;">' +
+                    '<div style="font-size:15px; font-weight:500; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + order.product + '</div>' +
+                    '<div style="display:flex; align-items:center; justify-content:space-between; margin-top:4px;">' +
+                        '<span style="font-size:13px; color:var(--text-tertiary);">' + order.date + '</span>' +
+                        '<span style="display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:500; color:' + sc.color + ';">' + dot + order.status + '</span>' +
+                    '</div>' +
+                '</div>' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink:0; color:var(--text-placeholder);"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+            '</div>';
+        }).join('');
+
+        lucide.createIcons();
+
+        // Attach click handlers
+        container.querySelectorAll('.order-item').forEach(function (item) {
+            item.addEventListener('click', function () {
+                var id = parseInt(this.getAttribute('data-order-id'), 10);
+                navigateTo('detail', id);
+            });
+        });
+    }
+
+    // ========== Show Order Detail ==========
+    function showOrderDetail(orderId) {
+        var order = orders.find(function (o) { return o.id === orderId; });
+        if (!order) return;
+
+        var pc = platformColors[order.platformKey];
+        var sc = statusColors[order.statusKey] || statusColors.pending;
+        var content = document.getElementById('detail-content');
+
+        // Build timeline HTML
+        var timelineHTML = order.timeline.map(function (step, i) {
+            var isLast = i === order.timeline.length - 1;
+            var dotClass = step.active ? 'timeline-dot-active' : 'timeline-dot-done';
+            var titleColor = step.active ? 'var(--primary)' : 'var(--text-secondary)';
+            var titleWeight = step.active ? '600' : '400';
+            var dateColor = step.active ? 'var(--primary)' : 'var(--text-tertiary)';
+
+            return '<div style="position:relative; padding-left:24px; ' + (isLast ? '' : 'padding-bottom:20px;') + '">' +
+                '<div class="' + dotClass + '"></div>' +
+                '<div style="display:flex; align-items:baseline; gap:8px;">' +
+                    '<span style="white-space:nowrap; font-size:12px; color:' + dateColor + ';">' + step.date + '</span>' +
+                    '<span style="font-weight:' + titleWeight + '; white-space:nowrap; font-size:13px; color:' + titleColor + ';">' + step.text + '</span>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        content.innerHTML =
+            // Product Info Card
+            '<div class="glass-card" style="padding:16px;">' +
+                '<div style="display:flex; gap:12px;">' +
+                    '<div style="flex-shrink:0; width:64px; height:64px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,' + pc.bg + ' 0%,' + pc.color + ' 100%);">' +
+                        '<i data-lucide="' + order.icon + '" style="width:28px; height:28px; color:#fff;"></i>' +
+                    '</div>' +
+                    '<div style="flex:1; min-width:0;">' +
+                        '<h2 style="font-size:15px; font-weight:600; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + order.product + '</h2>' +
+                        '<div style="margin-top:6px; display:flex; align-items:center; gap:8px;">' +
+                            '<span style="display:inline-flex; align-items:center; padding:2px 8px; border-radius:8px; font-size:11px; font-weight:500; white-space:nowrap; background:' + pc.bg + '; color:' + pc.color + ';">' + order.platform + '</span>' +
+                            '<span style="font-size:12px; color:var(--text-tertiary);">订单号: ' + order.orderNo + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div style="flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end;">' +
+                        '<span style="font-size:15px; font-weight:600; color:var(--text-primary); white-space:nowrap;">' + order.price + '</span>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+
+            // Delivery Status Card
+            '<div class="glass-card" style="padding:16px;">' +
+                '<div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">' +
+                    '<div style="width:8px; height:8px; border-radius:50%; background:' + sc.color + ';"></div>' +
+                    '<span style="font-size:15px; font-weight:600; color:' + sc.color + ';">' + order.status + '</span>' +
+                '</div>' +
+                '<p style="font-size:13px; margin-left:16px; font-weight:500; color:var(--text-primary);">' + order.tracking + '</p>' +
+                '<div style="margin-top:10px; margin-left:16px; display:flex; align-items:center; gap:6px;">' +
+                    '<i data-lucide="truck" style="width:14px; height:14px; color:var(--text-secondary);"></i>' +
+                    '<span style="font-size:12px; color:var(--text-secondary);">' + order.carrier + '</span>' +
+                '</div>' +
+            '</div>' +
+
+            // Tracking Timeline Card
+            '<div class="glass-card" style="padding:16px;">' +
+                '<h3 style="font-size:13px; font-weight:600; margin-bottom:16px; color:var(--text-primary);">物流追踪</h3>' +
+                '<div style="position:relative; padding-left:0;">' +
+                    '<div class="timeline-line"></div>' +
+                    timelineHTML +
+                '</div>' +
+            '</div>' +
+
+            // Shipping Info Card
+            '<div class="glass-card" style="overflow:hidden;">' +
+                '<div class="settings-row">' +
+                    '<span style="flex-shrink:0; width:64px; font-size:13px; color:var(--text-tertiary);">发货地</span>' +
+                    '<span style="flex:1; min-width:0; font-size:13px; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + order.from + '</span>' +
+                '</div>' +
+                '<div class="settings-row">' +
+                    '<span style="flex-shrink:0; width:64px; font-size:13px; color:var(--text-tertiary);">收货地</span>' +
+                    '<span style="flex:1; min-width:0; font-size:13px; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + order.to + '</span>' +
+                '</div>' +
+                '<div class="settings-row">' +
+                    '<span style="flex-shrink:0; width:64px; font-size:13px; color:var(--text-tertiary);">收件人</span>' +
+                    '<span style="flex:1; min-width:0; font-size:13px; color:var(--text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + order.receiver + '</span>' +
+                '</div>' +
+            '</div>';
+
+        // Re-initialize Lucide icons for dynamically added elements
+        lucide.createIcons();
+    }
+
+    // ========== Hash-Based Routing ==========
+    function handleHash() {
+        var hash = location.hash.replace('#', '') || 'home';
+        var map = { home: 'home', orders: 'orders', order: 'orders', detail: 'detail', profile: 'profile' };
+        navigateTo(map[hash] || 'home');
+    }
+    window.addEventListener('hashchange', handleHash);
+
+    // ========== Initial Render ==========
+    renderHomeOrderList();
+    renderOrderList();
+    handleHash();
+    lucide.createIcons();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+/* ============================================================
+   Brand Tokens — 快递追踪 App
+   Morandi low-saturation palette, matte frosted glass, soft-focus
+   ============================================================ */
+
+:root {
+  /* === Color System — Morandi low-saturation === */
+  --app-primary: #6B8FA8;
+  --app-primary-light: #8FAABE;
+  --app-primary-dark: #4E7289;
+
+  --app-primary-lighter: #B0C8D6;
+  --app-primary-lightest: #CBDBE8;
+
+  /* Neutrals — warm matte undertone */
+  --app-background: #F2F0EE;
+  --app-surface: #FAF9F7;
+  --app-surface-container-low: #EDEBE8;
+  --app-surface-container: #E4E1DC;
+
+  /* Text — deep but soft */
+  --app-text-primary: #2D3440;
+  --app-text-secondary: #5C636E;
+  --app-text-tertiary: #8A8F98;
+  --app-text-placeholder: #AEB3BA;
+
+  /* Borders — nearly invisible, matte feel */
+  --app-border-light: rgba(0, 0, 0, 0.06);
+  --app-border-default: rgba(0, 0, 0, 0.10);
+
+  /* States — muted, desaturated */
+  --app-state-success: #7FA88F;
+  --app-state-success-bg: rgba(127, 168, 143, 0.08);
+  --app-state-warning: #BBA474;
+  --app-state-warning-bg: rgba(187, 164, 116, 0.08);
+  --app-state-error: #A88484;
+  --app-state-error-bg: rgba(168, 132, 132, 0.08);
+  --app-state-info: #6B8FA8;
+  --app-state-info-bg: rgba(107, 143, 168, 0.08);
+
+  /* === Matte Frosted Glass — semi-transparent, soft-focus === */
+  --app-glass-bg: rgba(250, 249, 247, 0.48);
+  --app-glass-bg-heavy: rgba(250, 249, 247, 0.62);
+  --app-glass-border: rgba(255, 255, 255, 0.35);
+
+  /* Blur values: soft-focus range 10-20px */
+  --app-glass-blur: 14px;
+  --app-glass-blur-heavy: 18px;
+
+  /* Soft-focus edge: box-shadow instead of hard border */
+  --app-glass-shadow: 0 2px 16px rgba(0, 0, 0, 0.04), 0 0 1px rgba(0, 0, 0, 0.06);
+  --app-glass-shadow-heavy: 0 4px 24px rgba(0, 0, 0, 0.05), 0 0 1px rgba(0, 0, 0, 0.06);
+
+  /* Tint colors for platform badges — muted */
+  --app-primary-bg: rgba(107, 143, 168, 0.08);
+  --app-tint-taobao: #C4874A;
+  --app-tint-taobao-bg: rgba(196, 135, 74, 0.08);
+  --app-tint-jd: #B8665E;
+  --app-tint-jd-bg: rgba(184, 102, 94, 0.08);
+  --app-tint-pdd: #B8708E;
+  --app-tint-pdd-bg: rgba(184, 112, 142, 0.08);
+  --app-surface-dim: #D4D1CC;
+
+  /* === Radius === */
+  --app-radius-sm: 8px;
+  --app-radius-md: 12px;
+  --app-radius-lg: 16px;
+  --app-radius-full: 9999px;
+
+  /* === Shadow — soft, diffused (matte quality) === */
+  --app-shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.03);
+  --app-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.04);
+  --app-shadow-float: 0 12px 32px rgba(0, 0, 0, 0.10);
+
+  /* === Spacing === */
+  --app-space-xs: 4px;
+  --app-space-sm: 8px;
+  --app-space-md: 12px;
+  --app-space-lg: 16px;
+  --app-space-xl: 24px;
+  --app-space-2xl: 32px;
+  --app-space-3xl: 48px;
+
+  /* === Typography === */
+  --font-sans: 'SF Pro Display', 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', 'Helvetica Neue', system-ui, -apple-system, sans-serif;
+  --font-mono: 'SF Mono', 'Menlo', 'Monaco', monospace;
+
+  --app-font-size-xs: 10px;
+  --app-font-size-sm: 12px;
+  --app-font-size-base: 14px;
+  --app-font-size-md: 15px;
+  --app-font-size-lg: 17px;
+  --app-font-size-xl: 20px;
+  --app-font-size-2xl: 24px;
+  --app-font-size-3xl: 28px;
+  --app-font-size-display: 34px;
+
+  --app-font-weight-regular: 400;
+  --app-font-weight-medium: 500;
+  --app-font-weight-semibold: 600;
+  --app-font-weight-bold: 700;
+
+  --app-line-height-tight: 1.18;
+  --app-line-height-normal: 1.4;
+  --app-line-height-relaxed: 1.6;
+
+  --app-letter-spacing-tight: -0.02em;
+  --app-letter-spacing-normal: 0;
+  --app-letter-spacing-wide: 0.01em;
+}
