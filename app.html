@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>快递追踪 — 全平台包裹聚合</title>
+<style>
+/* ========== Reset & Base ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --deep:   #28517E;
+  --mid:    #4D739A;
+  --soft:   #7598BD;
+  --pale:   #B7D2ED;
+  --ice:    #C7E1FA;
+  --white:  #FFFFFF;
+  --glass-bg: rgba(255, 255, 255, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.50);
+  --radius: 18px;
+  --radius-sm: 12px;
+  --font: 'PingFang SC', 'PingFang', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+}
+
+body {
+  font-family: var(--font);
+  background: linear-gradient(160deg, #C7E1FA 0%, #B7D2ED 30%, #D9E8F5 60%, #E8F0F8 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before, body::after {
+  content: '';
+  position: fixed; border-radius: 50%;
+  filter: blur(120px); opacity: 0.30;
+  pointer-events: none; z-index: 0;
+}
+body::before { width: 320px; height: 320px; background: #B7D2ED; top: -80px; right: -60px; }
+body::after  { width: 280px; height: 280px; background: #C7E1FA; bottom: -60px; left: -70px; }
+
+/* ========== App Shell ========== */
+.app {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 420px; min-height: 680px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  box-shadow:
+    0 8px 32px rgba(40, 81, 126, 0.09),
+    0 2px 8px rgba(40, 81, 126, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+}
+
+.view { display: none; flex-direction: column; min-height: 680px; }
+.view.active { display: flex; }
+
+/* ========== Login ========== */
+.login-wrap {
+  align-items: center; justify-content: center;
+  padding: 48px 32px; text-align: center;
+}
+.login-icon {
+  width: 76px; height: 76px;
+  background: linear-gradient(135deg, var(--pale), var(--ice));
+  border-radius: 24px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 28px;
+  box-shadow: 0 8px 30px rgba(40, 81, 126, 0.12);
+}
+.login-icon svg { width: 40px; height: 40px; color: var(--deep); }
+
+.login-wrap h1 { font-size: 26px; font-weight: 600; color: var(--deep); letter-spacing: 0.5px; margin-bottom: 6px; }
+.login-wrap .sub { font-size: 14px; color: var(--soft); margin-bottom: 12px; }
+
+.platform-badges {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  justify-content: center; margin-bottom: 32px;
+}
+.platform-badges span {
+  font-size: 11px; padding: 5px 12px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.50);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(183, 210, 237, 0.35);
+  color: var(--mid); font-weight: 500;
+}
+
+.phone-input-group {
+  width: 100%;
+  background: rgba(255,255,255,0.52);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(183, 210, 237, 0.5);
+  border-radius: var(--radius);
+  padding: 4px; display: flex; align-items: center;
+  margin-bottom: 20px;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.phone-input-group:focus-within {
+  border-color: var(--soft);
+  box-shadow: 0 0 0 6px rgba(117, 152, 189, 0.09);
+}
+.phone-prefix { font-size: 15px; font-weight: 500; color: var(--mid); padding: 14px 6px 14px 16px; white-space: nowrap; }
+.phone-input-group input {
+  flex: 1; border: none; outline: none; background: transparent;
+  font-size: 17px; color: var(--deep);
+  padding: 14px 16px 14px 4px;
+  font-family: var(--font); letter-spacing: 1px;
+}
+.phone-input-group input::placeholder { color: #B0C8DB; }
+
+.btn {
+  width: 100%; padding: 15px; border: none;
+  border-radius: var(--radius);
+  font-size: 17px; font-weight: 600; cursor: pointer;
+  font-family: var(--font); letter-spacing: 1px;
+  transition: all 0.25s;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--deep), var(--mid));
+  color: #fff;
+  box-shadow: 0 6px 22px rgba(40, 81, 126, 0.25);
+}
+.btn-primary:active { transform: scale(0.97); box-shadow: 0 4px 14px rgba(40, 81, 126, 0.30); }
+.btn-primary:disabled { opacity: 0.55; pointer-events: none; }
+
+/* ========== Header ========== */
+.app-header {
+  padding: 16px 20px 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid rgba(183, 210, 237, 0.35);
+}
+.app-header .header-left { display: flex; flex-direction: column; gap: 2px; }
+.app-header .greeting { font-size: 13px; color: var(--soft); }
+.app-header .phone-display { font-size: 16px; font-weight: 600; color: var(--deep); }
+.header-actions { display: flex; gap: 6px; }
+.btn-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid rgba(183, 210, 237, 0.4);
+  background: rgba(255,255,255,0.38);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--mid); transition: all 0.2s;
+}
+.btn-icon:active { background: rgba(255,255,255,0.65); }
+.btn-icon svg { width: 18px; height: 18px; }
+.btn-icon.spinning svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ========== Summary Bar ========== */
+.summary-bar {
+  margin: 10px 20px 0;
+  padding: 10px 14px;
+  background: rgba(199, 225, 250, 0.28);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(183, 210, 237, 0.28);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--mid);
+}
+.summary-bar strong { color: var(--deep); font-size: 15px; margin: 0 2px; }
+
+/* ========== Scan Banner ========== */
+.scan-banner {
+  margin: 8px 20px 0;
+  padding: 10px 14px;
+  background: rgba(199, 225, 250, 0.30);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(183, 210, 237, 0.28);
+  border-radius: var(--radius-sm);
+  display: none; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--mid);
+}
+.scan-banner .dot-pulse {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--soft);
+  animation: pulse-dot 1.4s infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.3); }
+}
+
+/* ========== List Scroll ========== */
+.list-view { padding: 0; }
+.list-scroll {
+  flex: 1; overflow-y: auto;
+  padding: 10px 20px 100px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+
+/* ========== Package Card ========== */
+.pkg-card {
+  background: rgba(255,255,255,0.48);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid rgba(255,255,255,0.52);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.25s;
+  box-shadow:
+    0 3px 14px rgba(40, 81, 126, 0.04),
+    inset 0 1px 0 rgba(255,255,255,0.5);
+}
+.pkg-card:active { transform: scale(0.985); background: rgba(255,255,255,0.62); }
+
+.pkg-card .card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.pkg-card .platform-icon {
+  width: 40px; height: 40px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.pkg-card .card-info { flex: 1; min-width: 0; }
+.pkg-card .card-info .carrier-name { font-size: 14px; font-weight: 600; color: var(--deep); }
+.pkg-card .card-info .meta-row {
+  display: flex; align-items: center; gap: 8px; margin-top: 2px;
+}
+.platform-tag {
+  font-size: 10px; padding: 2px 7px;
+  border-radius: 10px; font-weight: 500;
+}
+.pt-taobao   { background: #FFF0E8; color: #E87722; }
+.pt-jd       { background: #FFEBEB; color: #C91623; }
+.pt-pdd      { background: #FFF2F2; color: #E02E24; }
+.pt-douyin   { background: #F0F0FF; color: #4A4A8A; }
+.pt-baidu    { background: #EEF5FF; color: #315EFB; }
+.pt-dewu     { background: #F0F5FF; color: #4A6FE0; }
+.pt-other    { background: #EDF1F5; color: #7598BD; }
+
+.pkg-card .track-num {
+  font-size: 11px; color: var(--soft);
+  font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+}
+.pkg-card .card-ctx {
+  font-size: 12px; color: var(--mid); margin-bottom: 6px; line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pkg-card .card-bottom { display: flex; align-items: center; justify-content: space-between; }
+.pkg-card .status-text { font-size: 13px; font-weight: 500; }
+.pkg-card .status-time { font-size: 11px; color: var(--soft); }
+
+.status-delivered { color: #5A8F7B !important; }
+.status-transit   { color: #4D739A !important; }
+.status-out       { color: #7598BD !important; }
+
+/* ========== Empty State ========== */
+.empty-state {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 50px 20px; gap: 10px;
+}
+.empty-state svg { width: 70px; height: 70px; color: var(--pale); opacity: 0.4; }
+.empty-state p { color: var(--soft); font-size: 13px; text-align: center; line-height: 1.6; }
+
+/* ========== Detail View ========== */
+.detail-header {
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid rgba(183, 210, 237, 0.35);
+}
+.btn-back {
+  background: rgba(255,255,255,0.40); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.5); border-radius: 50%;
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--mid); flex-shrink: 0;
+}
+.btn-back:active { background: rgba(255,255,255,0.7); }
+.detail-header .dh-info { flex: 1; }
+.detail-header .dh-carrier { font-size: 15px; font-weight: 600; color: var(--deep); }
+.detail-header .dh-num { font-size: 11px; color: var(--soft); font-family: 'SF Mono', 'Menlo', 'Consolas', monospace; }
+.detail-scroll { flex: 1; overflow-y: auto; padding: 18px; }
+
+/* ========== Timeline ========== */
+.timeline { position: relative; padding-left: 26px; }
+.timeline::before {
+  content: ''; position: absolute; left: 10px; top: 4px; bottom: 4px;
+  width: 2px; background: linear-gradient(to bottom, var(--pale), rgba(183, 210, 237, 0.10));
+  border-radius: 1px;
+}
+.tl-item { position: relative; padding-bottom: 20px; }
+.tl-item:last-child { padding-bottom: 0; }
+.tl-dot {
+  position: absolute; left: -20px; top: 4px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--pale); border: 2px solid var(--ice);
+  box-shadow: 0 0 0 3px rgba(183, 210, 237, 0.18);
+}
+.tl-item:first-child .tl-dot {
+  background: var(--deep); border-color: var(--ice);
+  box-shadow: 0 0 0 5px rgba(40, 81, 126, 0.12);
+}
+.tl-text { font-size: 13px; color: var(--deep); line-height: 1.5; }
+.tl-item:first-child .tl-text { font-weight: 500; }
+.tl-time { font-size: 11px; color: var(--soft); margin-top: 2px; }
+
+/* ========== FAB ========== */
+.fab-group {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  z-index: 10; display: flex; gap: 14px;
+}
+.fab {
+  width: 50px; height: 50px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--deep), var(--mid));
+  border: none; color: #fff; font-size: 26px; cursor: pointer;
+  box-shadow: 0 8px 28px rgba(40, 81, 126, 0.24);
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.25s;
+}
+.fab:active { transform: scale(0.92); box-shadow: 0 4px 16px rgba(40, 81, 126, 0.28); }
+
+/* ========== Modal ========== */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(40, 81, 126, 0.20);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  z-index: 100; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.modal-overlay.active { display: flex; }
+
+.modal {
+  width: 100%; max-width: 380px;
+  background: rgba(255,255,255,0.70);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(255,255,255,0.58);
+  border-radius: 24px; padding: 26px 22px 22px;
+  box-shadow: 0 16px 48px rgba(40, 81, 126, 0.13), inset 0 1px 0 rgba(255,255,255,0.5);
+}
+.modal h3 { font-size: 18px; font-weight: 600; color: var(--deep); margin-bottom: 4px; }
+.modal .modal-sub { font-size: 12px; color: var(--soft); margin-bottom: 14px; }
+
+.modal label { font-size: 12px; color: var(--mid); font-weight: 500; display: block; margin-bottom: 4px; }
+
+.platform-select {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
+}
+.platform-select .plat-opt {
+  padding: 7px 12px; border-radius: 18px;
+  font-size: 12px; cursor: pointer;
+  border: 1.5px solid rgba(183, 210, 237, 0.5);
+  background: rgba(255,255,255,0.45);
+  color: var(--mid); font-family: var(--font);
+  transition: all 0.2s;
+}
+.platform-select .plat-opt.selected {
+  border-color: var(--soft); background: rgba(183, 210, 237, 0.3);
+  color: var(--deep); font-weight: 600;
+}
+.platform-select .plat-opt:active { transform: scale(0.96); }
+
+.modal input {
+  width: 100%; padding: 13px 14px;
+  border: 1.5px solid rgba(183, 210, 237, 0.5);
+  border-radius: var(--radius-sm);
+  font-size: 15px; color: var(--deep);
+  font-family: var(--font);
+  background: rgba(255,255,255,0.5);
+  outline: none; transition: border-color 0.25s;
+  margin-bottom: 8px;
+}
+.modal input:focus {
+  border-color: var(--soft);
+  box-shadow: 0 0 0 6px rgba(117, 152, 189, 0.07);
+}
+.modal input::placeholder { color: #B0C8DB; }
+.modal .carrier-hint { font-size: 11px; color: var(--soft); margin-bottom: 16px; min-height: 16px; }
+.modal .btn-row { display: flex; gap: 10px; }
+.btn-secondary {
+  background: rgba(183, 210, 237, 0.28);
+  color: var(--mid); flex: 1;
+}
+.btn-secondary:active { background: rgba(183, 210, 237, 0.45); }
+
+/* ========== Toast ========== */
+.toast {
+  position: fixed; top: 24px; left: 50%;
+  transform: translateX(-50%) translateY(-120px);
+  z-index: 200;
+  background: rgba(40, 81, 126, 0.88);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  color: #fff; padding: 11px 22px; border-radius: 22px;
+  font-size: 13px; font-family: var(--font);
+  transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ========== Loading ========== */
+.loading-dots { display: flex; gap: 6px; justify-content: center; padding: 20px; }
+.loading-dots span {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--soft);
+  animation: bounce 1.2s infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* ========== Scrollbar ========== */
+.list-scroll::-webkit-scrollbar,
+.detail-scroll::-webkit-scrollbar { width: 3px; }
+.list-scroll::-webkit-scrollbar-thumb,
+.detail-scroll::-webkit-scrollbar-thumb { background: var(--pale); border-radius: 3px; }
+
+/* ========== Animations ========== */
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(40px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.slide-right { animation: slideInRight 0.3s ease; }
+.slide-left  { animation: slideInLeft 0.3s ease; }
+.fade-up { animation: fadeInUp 0.35s ease; }
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- App Container -->
+<div class="app" id="app">
+
+  <!-- ====== Login View ====== -->
+  <div class="view active" id="view-login">
+    <div class="login-wrap">
+      <div class="login-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1" y="3" width="15" height="13" rx="2"/>
+          <polygon points="23 7 16 12 23 17"/>
+          <line x1="8" y1="7" x2="12" y2="7"/>
+          <line x1="8" y1="10" x2="11" y2="10"/>
+        </svg>
+      </div>
+      <h1>快递追踪</h1>
+      <p class="sub">输入购物绑定的手机号，查看所有包裹</p>
+      <div class="platform-badges">
+        <span>🛒 淘宝</span><span>📦 京东</span><span>🔻 拼多多</span><span>🎵 抖音商城</span><span>🔍 百度优选</span><span>👟 得物</span>
+      </div>
+      <div class="phone-input-group">
+        <span class="phone-prefix">+86</span>
+        <input type="tel" id="phone-input" placeholder="请输入手机号" maxlength="11" inputmode="numeric" autocomplete="tel">
+      </div>
+      <button class="btn btn-primary" id="btn-login">
+        <span id="btn-login-text">查 询</span>
+      </button>
+      <p style="font-size:11px;color:#A0BCD0;margin-top:18px;">
+        自动扫描淘宝、京东、拼多多、抖音、百度优选等<br>各大平台关联该手机号的快递包裹
+      </p>
+    </div>
+  </div>
+
+  <!-- ====== List View ====== -->
+  <div class="view" id="view-list">
+    <div class="app-header">
+      <div class="header-left">
+        <div class="greeting" id="greeting-text">下午好 👋</div>
+        <div class="phone-display" id="header-phone"></div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-icon" id="btn-refresh" title="通过手机号扫描全部平台">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+          </svg>
+        </button>
+        <button class="btn-icon" id="btn-logout" title="切换手机号">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+            <polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="summary-bar" id="summary-bar" style="display:none;">
+      📊 共 <strong id="summary-count">0</strong> 个包裹
+      <span style="margin-left:auto;font-size:11px;" id="summary-platforms"></span>
+    </div>
+    <div class="scan-banner" id="scan-banner">
+      <span class="dot-pulse"></span>
+      <span id="scan-banner-text">正在扫描各平台快递...</span>
+    </div>
+    <div class="list-scroll" id="package-list"></div>
+  </div>
+
+  <!-- ====== Detail View ====== -->
+  <div class="view" id="view-detail">
+    <div class="detail-header">
+      <button class="btn-back" id="btn-back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+      <div class="dh-info">
+        <div class="dh-carrier" id="detail-carrier"></div>
+        <div class="dh-num" id="detail-num"></div>
+      </div>
+      <button class="btn-icon" id="btn-delete" title="删除" style="color:#C07080;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+        </svg>
+      </button>
+    </div>
+    <div class="detail-scroll" id="detail-timeline"></div>
+  </div>
+</div>
+
+<!-- FAB Group -->
+<div class="fab-group" id="fab-group">
+  <button class="fab" id="fab-add" title="手动添加快递单号">+</button>
+</div>
+
+<!-- Add Modal -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <h3>添加包裹</h3>
+    <p class="modal-sub">选择购物平台并输入快递单号</p>
+    <label>购物平台</label>
+    <div class="platform-select" id="platform-select">
+      <span class="plat-opt selected" data-platform="taobao">🛒 淘宝</span>
+      <span class="plat-opt" data-platform="jd">📦 京东</span>
+      <span class="plat-opt" data-platform="pdd">🔻 拼多多</span>
+      <span class="plat-opt" data-platform="douyin">🎵 抖音</span>
+      <span class="plat-opt" data-platform="baidu">🔍 百度</span>
+      <span class="plat-opt" data-platform="dewu">👟 得物</span>
+      <span class="plat-opt" data-platform="other">📮 其他</span>
+    </div>
+    <label>商品名称 <span style="font-weight:400;color:var(--soft);">（选填）</span></label>
+    <input type="text" id="modal-product-name" placeholder="例如：Nike Dunk Low 黑白熊猫" maxlength="60" autocomplete="off" style="margin-bottom:12px;">
+    <label>快递单号</label>
+    <input type="text" id="modal-tracking-num" placeholder="请输入快递单号" maxlength="30" autocomplete="off">
+    <div class="carrier-hint" id="carrier-hint"></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="btn-modal-cancel">取消</button>
+      <button class="btn btn-primary" id="btn-modal-add" style="flex:1.4;">添 加</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== Config ====================
+const STORAGE_KEY = 'order_tracker_v4';
+
+// Platform definitions
+const PLATFORMS = {
+  taobao: { name: '淘宝', cls: 'pt-taobao', icon: '🛒' },
+  jd:     { name: '京东', cls: 'pt-jd',     icon: '📦' },
+  pdd:    { name: '拼多多', cls: 'pt-pdd',   icon: '🔻' },
+  douyin: { name: '抖音商城', cls: 'pt-douyin', icon: '🎵' },
+  baidu:  { name: '百度优选', cls: 'pt-baidu',  icon: '🔍' },
+  dewu:   { name: '得物',     cls: 'pt-dewu',   icon: '👟' },
+  other:  { name: '其他平台', cls: 'pt-other',  icon: '📮' },
+};
+
+// CORS proxies
+const CORS_PROXIES = [
+  (url) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  (url) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+];
+
+// ==================== Carrier Detection ====================
+const CARRIER_RULES = [
+  { test: /^SF\d{10,}$/,              type: 'shunfeng',    name: '顺丰速运',   icon: '🚀' },
+  { test: /^JD[A-Z0-9]{8,}$/i,        type: 'jd',          name: '京东物流',   icon: '📦' },
+  { test: /^JDX[A-Z0-9]{8,}$/i,       type: 'jd',          name: '京东物流',   icon: '📦' },
+  { test: /^JDV[A-Z0-9]{8,}$/i,       type: 'jd',          name: '京东物流',   icon: '📦' },
+  { test: /^JD[A-Z]\d{10,}$/i,        type: 'jd',          name: '京东物流',   icon: '📦' },
+  { test: /^YT\d{10,}$/,              type: 'yuantong',    name: '圆通速递',   icon: '🔴' },
+  { test: /^YT[A-Z0-9]{8,}$/i,        type: 'yuantong',    name: '圆通速递',   icon: '🔴' },
+  { test: /^\d{13}$/,                 type: 'yunda',       name: '韵达快递',   icon: '🟡' },
+  { test: /^4\d{11,}$/,               type: 'yunda',       name: '韵达快递',   icon: '🟡' },
+  { test: /^\d{12}$/,                 type: 'zhongtong',   name: '中通快递',   icon: '🔵' },
+  { test: /^7\d{11,}$/,               type: 'zhongtong',   name: '中通快递',   icon: '🔵' },
+  { test: /^75\d{10,}$/,              type: 'zhongtong',   name: '中通快递',   icon: '🔵' },
+  { test: /^\d{10}$/,                 type: 'shentong',    name: '申通快递',   icon: '🟠' },
+  { test: /^77\d{10,}$/,              type: 'shentong',    name: '申通快递',   icon: '🟠' },
+  { test: /^3[3-9]\d{11,}$/,          type: 'shentong',    name: '申通快递',   icon: '🟠' },
+  { test: /^9\d{12,}$/,               type: 'ems',         name: '邮政EMS',    icon: '📮' },
+  { test: /^[A-Z]{2}\d{9}[A-Z]{2}$/i, type: 'ems',        name: '邮政EMS',    icon: '📮' },
+  { test: /^\d{14}$/,                 type: 'ems',         name: '邮政EMS',    icon: '📮' },
+  { test: /^[A-Z]{2}\d{13}$/,         type: 'yuantong',    name: '圆通速递',   icon: '🔴' },
+];
+
+function detectCarrier(trackingNum) {
+  const clean = trackingNum.trim().toUpperCase();
+  for (const rule of CARRIER_RULES) {
+    if (rule.test.test(clean)) return rule;
+  }
+  return { type: 'auto', name: '自动识别', icon: '📦' };
+}
+
+// ==================== State ====================
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return { phone: '', packages: [], showAll: false };
+}
+function saveState(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+let state = loadState();
+if (state.showAll === undefined) state.showAll = false;
+
+// ==================== JSONP ====================
+function jsonp(url, timeout = 10000) {
+  return new Promise((resolve, reject) => {
+    const cb = '_jpcb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    const script = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, timeout);
+    function cleanup() { clearTimeout(timer); delete window[cb]; if (script.parentNode) script.parentNode.removeChild(script); }
+    window[cb] = function(data) { cleanup(); resolve(data); };
+    script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+    script.onerror = () => { cleanup(); reject(new Error('script error')); };
+    document.head.appendChild(script);
+  });
+}
+
+async function fetchWithProxy(url) {
+  for (const fn of CORS_PROXIES) {
+    try {
+      const resp = await fetch(fn(url), { signal: AbortSignal.timeout(12000) });
+      if (resp.ok) return resp;
+    } catch(e) { continue; }
+  }
+  throw new Error('All proxies failed');
+}
+
+// ==================== Toast ====================
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ==================== Views ====================
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.getElementById('fab-group').style.display = (name === 'list') ? 'flex' : 'none';
+}
+
+function updateGreeting() {
+  const h = new Date().getHours();
+  const g = h < 6 ? '夜深了' : h < 9 ? '早上好' : h < 12 ? '上午好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+  document.getElementById('greeting-text').textContent = g + ' 👋';
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
+function fmtTime(ts) {
+  if (!ts) return '';
+  const parts = String(ts).split(' ');
+  if (parts.length >= 1) { const d = parts[0].split('-'); if (d.length === 3) return d[1] + '-' + d[2]; }
+  return String(ts).slice(0, 10);
+}
+
+// ==================== API: Query Tracking (Multi-source) ====================
+async function queryTracking(carrierType, trackingNum) {
+  const typeParam = carrierType === 'auto' ? 'auto' : carrierType;
+
+  // Source 1: Baidu Express API (supports JSONP, reliable)
+  try {
+    const baiduUrl = `https://sp0.baidu.com/9_Q4sjW91Qh3otqbppnN2DJv/pae/channel/data/asyncqury?appid=4001&com=${typeParam}&nu=${trackingNum}&vcode=&token=&_=${Date.now()}`;
+    const json = await jsonp(baiduUrl, 8000);
+    if (json && json.status === '0' && json.data && json.data.info) {
+      const info = json.data.info;
+      return {
+        data: (info.context || []).map(c => ({ context: c.desc || '', time: c.time || '' })),
+        com: info.com_name || json.data.com || '',
+        nu: trackingNum
+      };
+    }
+  } catch(e) { console.log('Baidu API failed:', e.message); }
+
+  // Source 2: kuaidi100 JSONP
+  try {
+    const kdUrl = `https://www.kuaidi100.com/query?type=${typeParam}&postid=${trackingNum}&temp=${Date.now()}`;
+    const json = await jsonp(kdUrl, 8000);
+    if (json.status === '200' && json.data && json.data.length) {
+      return { data: json.data, com: json.com, nu: json.nu };
+    }
+    if (carrierType !== 'auto') {
+      const autoUrl = `https://www.kuaidi100.com/query?type=auto&postid=${trackingNum}&temp=${Date.now()}`;
+      const autoJson = await jsonp(autoUrl, 8000);
+      if (autoJson.status === '200' && autoJson.data && autoJson.data.length) {
+        return { data: autoJson.data, com: autoJson.com, nu: autoJson.nu };
+      }
+    }
+  } catch(e) { console.log('Kuaidi100 JSONP failed:', e.message); }
+
+  // Source 3: CORS proxy
+  try {
+    const pUrl = `https://www.kuaidi100.com/query?type=${typeParam}&postid=${trackingNum}&temp=${Date.now()}`;
+    const resp = await fetchWithProxy(pUrl);
+    const json = await resp.json();
+    if (json.status === '200' && json.data && json.data.length) {
+      return { data: json.data, com: json.com, nu: json.nu };
+    }
+  } catch(e) { console.log('Proxy failed:', e.message); }
+
+  return { data: [], com: null, nu: trackingNum };
+}
+
+// ==================== API: Phone Query (Multi-source) ====================
+async function queryPhonePackages(phone) {
+  const results = [];
+
+  // Source 1: kuaidi100 phone query via JSONP
+  const phoneUrl = `https://www.kuaidi100.com/queryByPhone?phone=${phone}&temp=${Date.now()}`;
+  try {
+    const json = await jsonp(phoneUrl, 8000);
+    if (json && json.status === '200' && json.data) {
+      const items = Array.isArray(json.data) ? json.data : [json.data];
+      for (const item of items) {
+        if (item.nu) {
+          const c = detectCarrier(item.nu);
+          results.push({
+            trackingNum: item.nu,
+            carrier: { type: c.type, name: item.com || c.name, icon: c.icon },
+            platform: guessPlatform(item.com || '', item.nu),
+            data: item.context ? [{ context: item.context, time: item.time || '' }] : [],
+            addedAt: Date.now(), source: 'phone'
+          });
+        }
+      }
+    }
+  } catch(e) {
+    // Source 2: via CORS proxy
+    try {
+      const resp = await fetchWithProxy(phoneUrl);
+      const json = await resp.json();
+      if (json && json.status === '200' && json.data) {
+        const items = Array.isArray(json.data) ? json.data : [json.data];
+        for (const item of items) {
+          if (item.nu) {
+            const c = detectCarrier(item.nu);
+            results.push({
+              trackingNum: item.nu,
+              carrier: { type: c.type, name: item.com || c.name, icon: c.icon },
+              platform: guessPlatform(item.com || '', item.nu),
+              data: item.context ? [{ context: item.context, time: item.time || '' }] : [],
+              addedAt: Date.now(), source: 'phone'
+            });
+          }
+        }
+      }
+    } catch(e2) { console.log('Phone query all methods failed'); }
+  }
+  return results;
+}
+
+// Guess platform based on carrier name / tracking number patterns
+function guessPlatform(carrierName, trackingNum) {
+  const num = trackingNum.toUpperCase();
+  if (/^JD/.test(num)) return 'jd';
+  if (/^SF/.test(num) && carrierName.includes('淘宝')) return 'taobao';
+  // Can't reliably guess — user picks manually
+  return 'other';
+}
+
+// ==================== Status ====================
+function getStatusInfo(pkg) {
+  if (!pkg.data || !pkg.data.length) return { text: '暂无物流', cls: '' };
+  const latest = pkg.data[0].context || '';
+  if (/签收|已取|投递|妥投|代收|驿站|柜机取|丰巢|取出/.test(latest)) return { text: '已签收', cls: 'status-delivered' };
+  if (/派送|派件|投递|配送|快递员|上门/.test(latest)) return { text: '派送中', cls: 'status-out' };
+  if (/运输|转运|航空|发往|到达|离开|中心|中转|已发出|干线/.test(latest)) return { text: '运输中', cls: 'status-transit' };
+  if (/揽收|揽件|取件|已收|收件/.test(latest)) return { text: '已揽收', cls: 'status-transit' };
+  return { text: '运输中', cls: 'status-transit' };
+}
+
+// ==================== Render List ====================
+const packageListEl = document.getElementById('package-list');
+const scanBanner = document.getElementById('scan-banner');
+const scanBannerText = document.getElementById('scan-banner-text');
+const summaryBar = document.getElementById('summary-bar');
+
+function renderPackageList() {
+  let pkgs = state.packages;
+  const now = Date.now();
+  const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+
+  // Month filter
+  const recentPkgs = pkgs.filter(p => (now - (p.addedAt || 0)) < THIRTY_DAYS);
+  const hasOld = recentPkgs.length < pkgs.length;
+  const displayPkgs = state.showAll ? pkgs : recentPkgs;
+
+  if (!pkgs.length) {
+    summaryBar.style.display = 'none';
+    packageListEl.innerHTML = `
+      <div class="empty-state fade-up">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="23 7 16 12 23 17"/><line x1="8" y1="7" x2="12" y2="7"/><line x1="8" y1="10" x2="11" y2="10"/>
+        </svg>
+        <p>暂无快递包裹</p>
+        <p style="font-size:12px;color:#B7D2ED;">
+          点击下方 <b>+</b> 手动添加快递单号<br>或点击上方 <b>🔄</b> 通过手机号自动扫描
+        </p>
+      </div>`;
+    return;
+  }
+
+  // Summary bar
+  summaryBar.style.display = 'flex';
+  document.getElementById('summary-count').textContent = displayPkgs.length;
+  const displayPlatforms = [...new Set(displayPkgs.map(p => p.platform || 'other'))];
+  document.getElementById('summary-platforms').innerHTML =
+    (state.showAll ? '' : '<span style="font-size:10px;opacity:0.7;">近一月 </span>') +
+    displayPlatforms.map(p => PLATFORMS[p]?.icon + ' ' + PLATFORMS[p]?.name).join(' · ') +
+    (hasOld && !state.showAll
+      ? ` <span class="platform-tag pt-other" style="cursor:pointer;margin-left:4px;" id="btn-show-all">+${pkgs.length - recentPkgs.length} 更早</span>`
+      : '') +
+    (state.showAll
+      ? ` <span class="platform-tag pt-other" style="cursor:pointer;margin-left:4px;" id="btn-show-recent">只看近一月</span>`
+      : '');
+
+  // Re-bind filter toggle
+  setTimeout(() => {
+    const btnAll = document.getElementById('btn-show-all');
+    const btnRecent = document.getElementById('btn-show-recent');
+    if (btnAll) btnAll.addEventListener('click', (e) => { e.stopPropagation(); state.showAll = true; saveState(state); renderPackageList(); });
+    if (btnRecent) btnRecent.addEventListener('click', (e) => { e.stopPropagation(); state.showAll = false; saveState(state); renderPackageList(); });
+  }, 0);
+
+  // Sort by latest tracking time
+  const sorted = [...displayPkgs].sort((a, b) => {
+    const ta = (a.data && a.data.length) ? a.data[0].time : '';
+    const tb = (b.data && b.data.length) ? b.data[0].time : '';
+    return (tb || '') > (ta || '') ? 1 : -1;
+  });
+
+  packageListEl.innerHTML = sorted.map((p, i) => {
+    const plat = PLATFORMS[p.platform] || PLATFORMS.other;
+    const c = p.carrier || { name: '未知快递', icon: '📦' };
+    const s = getStatusInfo(p);
+    const timeStr = (p.data && p.data.length) ? fmtTime(p.data[0].time) : '';
+    const ctx = (p.data && p.data.length) ? esc(p.data[0].context || '等待更新') : '暂无物流信息';
+    const productLine = p.productName ? `<div style="font-size:14px;font-weight:500;color:var(--deep);margin-bottom:4px;">${esc(p.productName)}</div>` : '';
+    const isOld = (now - (p.addedAt || 0)) >= THIRTY_DAYS;
+    return `
+      <div class="pkg-card fade-up" style="animation-delay:${i * 0.04}s" data-i="${i}">
+        <div class="card-top">
+          <div class="platform-icon" style="background:${platIconBg(p.platform)};">${plat.icon}</div>
+          <div class="card-info">
+            ${productLine || `<div class="carrier-name">${esc(c.name)}</div>`}
+            ${productLine ? `<div class="carrier-name" style="font-size:12px;font-weight:400;">${esc(c.name)}</div>` : ''}
+            <div class="meta-row">
+              <span class="platform-tag ${plat.cls}">${plat.name}</span>
+              <span class="track-num">${esc(p.trackingNum)}</span>
+              ${isOld ? '<span style="font-size:10px;color:#B0BEC5;margin-left:2px;">较早</span>' : ''}
+            </div>
+          </div>
+        </div>
+        <div class="card-ctx">${ctx}</div>
+        <div class="card-bottom">
+          <span class="status-text ${s.cls}">${s.text}</span>
+          <span class="status-time">${timeStr}</span>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Re-bind click
+  packageListEl.querySelectorAll('.pkg-card').forEach((card, di) => {
+    card.addEventListener('click', () => {
+      const actual = sorted[di];
+      showDetail(state.packages.indexOf(actual));
+    });
+  });
+}
+
+function platIconBg(platform) {
+  const map = { taobao: '#FFF4EC', jd: '#FFEFEF', pdd: '#FFF0F0', douyin: '#F2F2FF', baidu: '#EDF4FF', dewu: '#F0F5FF' };
+  return map[platform] || '#EDF1F5';
+}
+
+// ==================== Detail View ====================
+const detailCarrier = document.getElementById('detail-carrier');
+const detailNum = document.getElementById('detail-num');
+const detailTimeline = document.getElementById('detail-timeline');
+let currentDetailIndex = -1;
+
+function showDetail(index) {
+  currentDetailIndex = index;
+  const p = state.packages[index];
+  if (!p) return;
+  const c = p.carrier || { name: '未知快递', icon: '📦' };
+  const plat = PLATFORMS[p.platform] || PLATFORMS.other;
+  detailCarrier.textContent = (p.productName ? p.productName : plat.icon + ' ' + c.name);
+  detailNum.textContent = plat.name + ' · ' + p.trackingNum + (p.productName ? ' · ' + c.name : '');
+  renderTimeline(p);
+  switchView('detail');
+  const dv = document.getElementById('view-detail');
+  dv.classList.remove('slide-left'); void dv.offsetWidth; dv.classList.add('slide-left');
+}
+
+function renderTimeline(pkg) {
+  if (!pkg.data || !pkg.data.length) {
+    detailTimeline.innerHTML = `
+      <div class="empty-state">
+        <p>暂无物流详情</p>
+        <button class="btn btn-secondary" id="btn-refresh-detail" style="width:auto;padding:10px 22px;margin-top:6px;">🔄 刷新查询</button>
+      </div>`;
+    document.getElementById('btn-refresh-detail').addEventListener('click', async () => {
+      await refreshSingle(currentDetailIndex);
+    });
+    return;
+  }
+  detailTimeline.innerHTML = `
+    <div class="timeline">
+      ${pkg.data.map(item => `
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-text">${esc(item.context || '')}</div>
+          <div class="tl-time">${item.time || ''}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+async function refreshSingle(index) {
+  if (index < 0 || index >= state.packages.length) return;
+  const p = state.packages[index];
+  showToast('刷新中...');
+  try {
+    const result = await queryTracking(p.carrier.type || 'auto', p.trackingNum);
+    if (result.data && result.data.length) {
+      p.data = result.data;
+      if (result.com) p.carrier.name = result.com;
+      saveState(state); renderTimeline(p); showToast('✅ 已更新');
+    } else { showToast('暂无物流更新'); }
+  } catch(e) { showToast('查询失败，请重试'); }
+}
+
+// ==================== Phone Scan ====================
+async function performPhoneScan(phone) {
+  scanBanner.style.display = 'flex';
+  const refreshBtn = document.getElementById('btn-refresh');
+  refreshBtn.classList.add('spinning');
+
+  let foundNew = 0;
+
+  // 1: Phone-based query
+  scanBannerText.textContent = '正在扫描手机号关联的快递...';
+  try {
+    const results = await queryPhonePackages(phone);
+    for (const r of results) {
+      if (!state.packages.some(p => p.trackingNum === r.trackingNum)) {
+        try {
+          const full = await queryTracking(r.carrier.type || 'auto', r.trackingNum);
+          if (full.data && full.data.length) { r.data = full.data; if (full.com) r.carrier.name = full.com; }
+        } catch(e) {}
+        state.packages.push(r); foundNew++;
+      }
+    }
+  } catch(e) {}
+
+  // 2: Refresh existing
+  if (state.packages.length > 0) {
+    scanBannerText.textContent = '正在更新已有快递状态...';
+    await Promise.allSettled(state.packages.map(async (p) => {
+      try {
+        const r = await queryTracking(p.carrier.type || 'auto', p.trackingNum);
+        if (r.data && r.data.length) { p.data = r.data; if (r.com) p.carrier.name = r.com; }
+      } catch(e) {}
+    }));
+  }
+
+  saveState(state); renderPackageList();
+  scanBanner.style.display = 'none'; refreshBtn.classList.remove('spinning');
+
+  if (foundNew > 0) showToast(`🎉 找到 ${foundNew} 个新包裹！`);
+  else if (state.packages.length === 0) showToast('未找到关联快递\n请手动添加单号或稍后重试');
+  else showToast('✅ 已刷新 ' + state.packages.length + ' 个包裹');
+}
+
+// ==================== Login ====================
+const phoneInput = document.getElementById('phone-input');
+const btnLogin = document.getElementById('btn-login');
+const btnLoginText = document.getElementById('btn-login-text');
+const headerPhone = document.getElementById('header-phone');
+
+phoneInput.addEventListener('input', function() { this.value = this.value.replace(/\D/g, ''); });
+
+btnLogin.addEventListener('click', async () => {
+  const phone = phoneInput.value.trim();
+  if (!/^1[3-9]\d{9}$/.test(phone)) return showToast('请输入正确的11位手机号');
+
+  state.phone = phone;
+  headerPhone.textContent = phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
+  saveState(state);
+
+  btnLogin.disabled = true; btnLoginText.textContent = '正在扫描全平台...';
+  switchView('list');
+  document.getElementById('view-list').classList.add('slide-right');
+  updateGreeting(); renderPackageList();
+  await performPhoneScan(phone);
+  btnLogin.disabled = false; btnLoginText.textContent = '查 询';
+});
+
+phoneInput.addEventListener('keydown', e => { if (e.key === 'Enter') btnLogin.click(); });
+
+// ==================== Refresh ====================
+document.getElementById('btn-refresh').addEventListener('click', () => {
+  if (state.phone) performPhoneScan(state.phone);
+  else showToast('请先登录');
+});
+
+// ==================== Back / Delete / Logout ====================
+document.getElementById('btn-back').addEventListener('click', () => { switchView('list'); renderPackageList(); });
+document.getElementById('btn-delete').addEventListener('click', () => {
+  if (currentDetailIndex < 0) return;
+  if (!confirm('确定删除此包裹？')) return;
+  state.packages.splice(currentDetailIndex, 1); saveState(state);
+  switchView('list'); renderPackageList(); showToast('已删除');
+});
+document.getElementById('btn-logout').addEventListener('click', () => {
+  if (!confirm('切换手机号将清除当前数据，确定？')) return;
+  state.phone = ''; state.packages = []; saveState(state);
+  phoneInput.value = '';
+  switchView('login');
+  const v = document.getElementById('view-login'); v.classList.remove('slide-right'); void v.offsetWidth; v.classList.add('slide-right');
+});
+
+// ==================== Modal: Add Package ====================
+const modalOverlay = document.getElementById('modal-add');
+const modalTrackingNum = document.getElementById('modal-tracking-num');
+const modalProductName = document.getElementById('modal-product-name');
+const carrierHint = document.getElementById('carrier-hint');
+const btnModalAdd = document.getElementById('btn-modal-add');
+let selectedPlatform = 'taobao';
+
+// Platform selector
+document.getElementById('platform-select').addEventListener('click', (e) => {
+  const opt = e.target.closest('.plat-opt');
+  if (!opt) return;
+  document.querySelectorAll('#platform-select .plat-opt').forEach(o => o.classList.remove('selected'));
+  opt.classList.add('selected');
+  selectedPlatform = opt.dataset.platform;
+});
+
+document.getElementById('fab-add').addEventListener('click', () => {
+  modalOverlay.classList.add('active');
+  modalProductName.value = ''; modalTrackingNum.value = ''; carrierHint.textContent = '';
+  selectedPlatform = 'taobao';
+  document.querySelectorAll('#platform-select .plat-opt').forEach(o => o.classList.remove('selected'));
+  document.querySelector('#platform-select .plat-opt[data-platform="taobao"]').classList.add('selected');
+  setTimeout(() => modalProductName.focus(), 200);
+});
+
+document.getElementById('btn-modal-cancel').addEventListener('click', () => modalOverlay.classList.remove('active'));
+modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) modalOverlay.classList.remove('active'); });
+
+modalTrackingNum.addEventListener('input', function() {
+  const val = this.value.trim();
+  if (!val) { carrierHint.textContent = ''; return; }
+  const c = detectCarrier(val);
+  carrierHint.textContent = c.type === 'auto' ? '🔍 自动查询快递公司' : '📦 识别为：' + c.name;
+  carrierHint.dataset.ctype = c.type; carrierHint.dataset.cname = c.name; carrierHint.dataset.cicon = c.icon;
+});
+
+btnModalAdd.addEventListener('click', async () => {
+  const num = modalTrackingNum.value.trim();
+  const productName = modalProductName.value.trim();
+  if (!num) return showToast('请输入快递单号');
+  if (state.packages.some(p => p.trackingNum === num)) return showToast('该单号已存在');
+
+  const carrier = detectCarrier(num);
+  const cType = carrierHint.dataset.ctype || carrier.type;
+  const cName = carrierHint.dataset.cname || carrier.name;
+  const cIcon = carrierHint.dataset.cicon || carrier.icon;
+
+  btnModalAdd.textContent = '查询中...'; btnModalAdd.disabled = true;
+
+  const pkgBase = {
+    trackingNum: num,
+    carrier: { type: cType, name: cName, icon: cIcon },
+    platform: selectedPlatform,
+    productName: productName || '',
+    addedAt: Date.now(), source: 'manual'
+  };
+
+  try {
+    const result = await queryTracking(cType === 'auto' ? 'auto' : cType, num);
+    pkgBase.carrier.name = result.com || cName;
+    pkgBase.data = (result.data && result.data.length) ? result.data : [];
+  } catch(e) {
+    pkgBase.data = [];
+  }
+
+  state.packages.push(pkgBase);
+  saveState(state); modalOverlay.classList.remove('active'); renderPackageList();
+  showToast(state.packages[state.packages.length-1].data.length ? '✅ 添加成功！' : '已添加（暂无物流信息）');
+  btnModalAdd.textContent = '添 加'; btnModalAdd.disabled = false;
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && modalOverlay.classList.contains('active')) modalOverlay.classList.remove('active');
+});
+
+// ==================== Init ====================
+function init() {
+  document.getElementById('fab-group').style.display = 'none';
+  if (state.phone && /^1[3-9]\d{9}$/.test(state.phone)) {
+    headerPhone.textContent = state.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
+    switchView('list'); updateGreeting(); renderPackageList();
+  } else {
+    switchView('login');
+  }
+}
+init();
+</script>
+</body>
+</html>
