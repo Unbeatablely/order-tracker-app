@@ -547,10 +547,8 @@ body::after  { width: 280px; height: 280px; background: #C7E1FA; bottom: -60px; 
       <span class="plat-opt" data-platform="dewu">👟 得物</span>
       <span class="plat-opt" data-platform="other">📮 其他</span>
     </div>
-    <label>商品名称 <span style="font-weight:400;color:var(--soft);">（选填）</span></label>
-    <input type="text" id="modal-product-name" placeholder="例如：Nike Dunk Low 黑白熊猫" maxlength="60" autocomplete="off" style="margin-bottom:12px;">
     <label>快递单号</label>
-    <input type="text" id="modal-tracking-num" placeholder="请输入快递单号" maxlength="30" autocomplete="off">
+    <input type="text" id="modal-tracking-num" placeholder="输入运单号自动获取全部信息" maxlength="30" autocomplete="off">
     <div class="carrier-hint" id="carrier-hint"></div>
     <div class="btn-row">
       <button class="btn btn-secondary" id="btn-modal-cancel">取消</button>
@@ -858,15 +856,13 @@ function renderPackageList() {
     const s = getStatusInfo(p);
     const timeStr = (p.data && p.data.length) ? fmtTime(p.data[0].time) : '';
     const ctx = (p.data && p.data.length) ? esc(p.data[0].context || '等待更新') : '暂无物流信息';
-    const productLine = p.productName ? `<div style="font-size:14px;font-weight:500;color:var(--deep);margin-bottom:4px;">${esc(p.productName)}</div>` : '';
     const isOld = (now - (p.addedAt || 0)) >= THIRTY_DAYS;
     return `
       <div class="pkg-card fade-up" style="animation-delay:${i * 0.04}s" data-i="${i}">
         <div class="card-top">
           <div class="platform-icon" style="background:${platIconBg(p.platform)};">${plat.icon}</div>
           <div class="card-info">
-            ${productLine || `<div class="carrier-name">${esc(c.name)}</div>`}
-            ${productLine ? `<div class="carrier-name" style="font-size:12px;font-weight:400;">${esc(c.name)}</div>` : ''}
+            <div class="carrier-name">${esc(c.name)}</div>
             <div class="meta-row">
               <span class="platform-tag ${plat.cls}">${plat.name}</span>
               <span class="track-num">${esc(p.trackingNum)}</span>
@@ -908,8 +904,8 @@ function showDetail(index) {
   if (!p) return;
   const c = p.carrier || { name: '未知快递', icon: '📦' };
   const plat = PLATFORMS[p.platform] || PLATFORMS.other;
-  detailCarrier.textContent = (p.productName ? p.productName : plat.icon + ' ' + c.name);
-  detailNum.textContent = plat.name + ' · ' + p.trackingNum + (p.productName ? ' · ' + c.name : '');
+  detailCarrier.textContent = c.icon + ' ' + c.name;
+  detailNum.textContent = plat.name + ' · ' + p.trackingNum;
   renderTimeline(p);
   switchView('detail');
   const dv = document.getElementById('view-detail');
@@ -1046,7 +1042,6 @@ document.getElementById('btn-logout').addEventListener('click', () => {
 // ==================== Modal: Add Package ====================
 const modalOverlay = document.getElementById('modal-add');
 const modalTrackingNum = document.getElementById('modal-tracking-num');
-const modalProductName = document.getElementById('modal-product-name');
 const carrierHint = document.getElementById('carrier-hint');
 const btnModalAdd = document.getElementById('btn-modal-add');
 let selectedPlatform = 'taobao';
@@ -1062,11 +1057,11 @@ document.getElementById('platform-select').addEventListener('click', (e) => {
 
 document.getElementById('fab-add').addEventListener('click', () => {
   modalOverlay.classList.add('active');
-  modalProductName.value = ''; modalTrackingNum.value = ''; carrierHint.textContent = '';
+  modalTrackingNum.value = ''; carrierHint.textContent = '';
   selectedPlatform = 'taobao';
   document.querySelectorAll('#platform-select .plat-opt').forEach(o => o.classList.remove('selected'));
   document.querySelector('#platform-select .plat-opt[data-platform="taobao"]').classList.add('selected');
-  setTimeout(() => modalProductName.focus(), 200);
+  setTimeout(() => modalTrackingNum.focus(), 200);
 });
 
 document.getElementById('btn-modal-cancel').addEventListener('click', () => modalOverlay.classList.remove('active'));
@@ -1082,7 +1077,6 @@ modalTrackingNum.addEventListener('input', function() {
 
 btnModalAdd.addEventListener('click', async () => {
   const num = modalTrackingNum.value.trim();
-  const productName = modalProductName.value.trim();
   if (!num) return showToast('请输入快递单号');
   if (state.packages.some(p => p.trackingNum === num)) return showToast('该单号已存在');
 
@@ -1093,25 +1087,23 @@ btnModalAdd.addEventListener('click', async () => {
 
   btnModalAdd.textContent = '查询中...'; btnModalAdd.disabled = true;
 
-  const pkgBase = {
+  const pkg = {
     trackingNum: num,
     carrier: { type: cType, name: cName, icon: cIcon },
     platform: selectedPlatform,
-    productName: productName || '',
+    data: [],
     addedAt: Date.now(), source: 'manual'
   };
 
   try {
     const result = await queryTracking(cType === 'auto' ? 'auto' : cType, num);
-    pkgBase.carrier.name = result.com || cName;
-    pkgBase.data = (result.data && result.data.length) ? result.data : [];
-  } catch(e) {
-    pkgBase.data = [];
-  }
+    if (result.com) pkg.carrier.name = result.com;
+    if (result.data && result.data.length) pkg.data = result.data;
+  } catch(e) {}
 
-  state.packages.push(pkgBase);
+  state.packages.push(pkg);
   saveState(state); modalOverlay.classList.remove('active'); renderPackageList();
-  showToast(state.packages[state.packages.length-1].data.length ? '✅ 添加成功！' : '已添加（暂无物流信息）');
+  showToast(pkg.data.length ? '✅ 已同步运单信息' : '已添加（暂无物流信息）');
   btnModalAdd.textContent = '添 加'; btnModalAdd.disabled = false;
 });
 
@@ -1125,6 +1117,10 @@ function init() {
   if (state.phone && /^1[3-9]\d{9}$/.test(state.phone)) {
     headerPhone.textContent = state.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
     switchView('list'); updateGreeting(); renderPackageList();
+    // Auto-sync: silently refresh all packages on load
+    if (state.packages.length > 0) {
+      performPhoneScan(state.phone);
+    }
   } else {
     switchView('login');
   }
